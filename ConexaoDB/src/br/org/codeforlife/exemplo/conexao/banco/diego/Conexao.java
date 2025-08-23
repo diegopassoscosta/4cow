@@ -6,9 +6,9 @@ package br.org.codeforlife.exemplo.conexao.banco.diego;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 
 /**
  *
@@ -38,9 +38,6 @@ public class Conexao {
     private static final String DRIVER_ORACLE = "oracle.jdbc.driver.OracleDriver";
     //Atributos resonsaveis pela conexão
     private Connection con;
-    //Atributos responsaveis pela manipulação de dados resgatados pelo banco 
-    private Statement stm;
-    private ResultSet rs;
 
     /**
      * Construtor padrão inicializa parametros com null
@@ -300,22 +297,40 @@ public class Conexao {
      */
     private void criaConexaoComBanco() throws SQLException {
         con = DriverManager.getConnection(getEnderecoDeConexao(), getUsuario(), getSenha());
-        stm = con.createStatement();
     }
 
-    public int grava(String comando) throws SQLException {
-        return stm.executeUpdate(comando);
+    public int grava(String comando, Object... params) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(comando)) {
+            for (int i = 0; i < params.length; i++) {
+                ps.setObject(i + 1, params[i]);
+            }
+            return ps.executeUpdate();
+        }
     }
 
-    public ResultSet consulta(String comando) throws SQLException {
-        return stm.executeQuery(comando);
-    }
-    
-    public int remove(String comando) throws SQLException {
-        return stm.executeUpdate(comando);
+    public ResultSet consulta(String comando, Object... params) throws SQLException {
+        PreparedStatement ps = con.prepareStatement(comando);
+        for (int i = 0; i < params.length; i++) {
+            ps.setObject(i + 1, params[i]);
+        }
+        return ps.executeQuery();
     }
 
-    public int atualiza(String comando) throws SQLException {
-        return stm.executeUpdate(comando);
+    public int remove(String comando, Object... params) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(comando)) {
+            for (int i = 0; i < params.length; i++) {
+                ps.setObject(i + 1, params[i]);
+            }
+            return ps.executeUpdate();
+        }
+    }
+
+    public int atualiza(String comando, Object... params) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(comando)) {
+            for (int i = 0; i < params.length; i++) {
+                ps.setObject(i + 1, params[i]);
+            }
+            return ps.executeUpdate();
+        }
     }
 }
