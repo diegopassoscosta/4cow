@@ -9,6 +9,9 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Properties;
 
 /**
  *
@@ -31,11 +34,19 @@ public class Conexao {
     public static final String BANCO_MYSQL = "mysql";
     public static final String BANCO_POSTGRES = "postgres";
     public static final String BANCO_ORACLE = "oracle";
-    //Strings constantes que armazenam o drive de coneção de cada banco de dados
-    private static final String DRIVER_DERBY = "org.apache.derby.jdbc.EmbeddedDriver";
-    private static final String DRIVER_MYSQL = "com.mysql.jdbc.Driver";
-    private static final String DRIVER_POSTGRES = "org.postgresql.Driver";
-    private static final String DRIVER_ORACLE = "oracle.jdbc.driver.OracleDriver";
+    //Propriedades que armazenam o driver de conexão de cada banco de dados
+    private static final Properties DRIVERS = new Properties();
+    static {
+        try (InputStream in = Conexao.class.getResourceAsStream("drivers.properties")) {
+            if (in != null) {
+                DRIVERS.load(in);
+            } else {
+                System.err.println("Arquivo drivers.properties não encontrado.");
+            }
+        } catch (IOException e) {
+            System.err.println("Erro ao carregar drivers: " + e.getMessage());
+        }
+    }
     //Atributos resonsaveis pela conexão
     private Connection con;
     //Atributos responsaveis pela manipulação de dados resgatados pelo banco 
@@ -271,15 +282,11 @@ public class Conexao {
             throw new NaoFoiEscolhidoBancoParaConectarException();
         }
 
-        if (bancoEscolhido.equalsIgnoreCase(Conexao.BANCO_DERBY)) {
-            carregaDriver(Conexao.DRIVER_DERBY);
-        } else if (banco.equalsIgnoreCase(Conexao.BANCO_MYSQL)) {
-            carregaDriver(Conexao.DRIVER_MYSQL);
-        } else if (banco.equalsIgnoreCase(Conexao.BANCO_ORACLE)) {
-            carregaDriver(Conexao.DRIVER_ORACLE);
-        } else if (banco.equalsIgnoreCase(Conexao.BANCO_POSTGRES)) {
-            carregaDriver(Conexao.DRIVER_POSTGRES);
+        String driver = DRIVERS.getProperty(bancoEscolhido.toLowerCase());
+        if (driver == null) {
+            throw new NaoFoiEscolhidoBancoParaConectarException();
         }
+        carregaDriver(driver);
         criaConexaoComBanco();
     }
 
